@@ -1,0 +1,84 @@
+<?xml version='1.0' standalone='yes'?>
+<!DOCTYPE PLUGIN [
+  <!ENTITY name       "unraid-zsh">
+  <!ENTITY title      "zsh">
+  <!ENTITY author     "dtomlinson">
+  <!ENTITY version    "2026.11.01">
+  <!ENTITY upstream   "5.9+5.9.2">
+  <!ENTITY sources    "zsh-5.9-x86_64-1_slack15.0 zsh-5.9.2-x86_64-2">
+  <!ENTITY gitURL     "https://github.com/dtomlinson91/&name;">
+  <!ENTITY pluginURL  "&gitURL;/raw/main/&name;.plg">
+  <!ENTITY releaseURL "&gitURL;/releases/download/&version;">
+  <!ENTITY plugin     "/boot/config/plugins/&name;">
+]>
+<PLUGIN name="&name;" author="&author;" version="&version;" pluginURL="&pluginURL;" support="&gitURL;" min="6.12.0">
+
+<CHANGES>
+### 2026.11.01
+- zsh 5.9 for Unraid 6.12.* (Slackware 15.0)
+- zsh 5.9.2 for Unraid 7.3.* (Slackware current)
+</CHANGES>
+
+<FILE Run="/bin/bash">
+<INLINE>
+v=$(sed -nE 's/^version="([^"]+)".*/\1/p' /etc/unraid-version)
+case $v in
+  6.12.*) ;;
+  7.3.*) ;;
+  *)
+    echo "*** &title; has no package for Unraid $v. It supports Unraid 6.12.*, 7.3.*. ***"
+    exit 1
+    ;;
+esac
+</INLINE>
+</FILE>
+
+<FILE Name="&plugin;/unraid-zsh-5.9-x86_64-2026.11.01_15.0.txz">
+<URL>&releaseURL;/unraid-zsh-5.9-x86_64-2026.11.01_15.0.txz</URL>
+<SHA256>152df90502ea1391108b8a52008c2fc05235e9bff601680f0c058c427c898d22</SHA256>
+</FILE>
+
+<FILE Name="&plugin;/unraid-zsh-5.9.2-x86_64-2026.11.01_current.txz">
+<URL>&releaseURL;/unraid-zsh-5.9.2-x86_64-2026.11.01_current.txz</URL>
+<SHA256>7d19226454a80ddd6028245910bf727941cc7121e2749c6afabd732e4d180642</SHA256>
+</FILE>
+
+
+<FILE Run="/bin/bash">
+<INLINE>
+check() {
+  if ! echo "$2  &plugin;/$1" | sha256sum --check --status; then
+    echo "*** the sha256 of $1 does not match - removing the file ***"
+    rm -f "&plugin;/$1"
+    exit 1
+  fi
+  echo "*** the sha256 of $1 is correct ***"
+}
+check unraid-zsh-5.9-x86_64-2026.11.01_15.0.txz 152df90502ea1391108b8a52008c2fc05235e9bff601680f0c058c427c898d22
+check unraid-zsh-5.9.2-x86_64-2026.11.01_current.txz 7d19226454a80ddd6028245910bf727941cc7121e2749c6afabd732e4d180642
+v=$(sed -nE 's/^version="([^"]+)".*/\1/p' /etc/unraid-version)
+case $v in
+  6.12.*) package=unraid-zsh-5.9-x86_64-2026.11.01_15.0 ;;
+  7.3.*) package=unraid-zsh-5.9.2-x86_64-2026.11.01_current ;;
+esac
+for f in /var/log/packages/&name;-*; do
+  [ -e "$f" ] || continue
+  p=$(basename "$f")
+  [ "$p" = "$package" ] || removepkg "$p"
+done
+find "&plugin;" -maxdepth 1 -type f -name "&name;-*" ! -name "unraid-zsh-5.9-x86_64-2026.11.01_15.0.txz" ! -name "unraid-zsh-5.9.2-x86_64-2026.11.01_current.txz" -print -delete
+upgradepkg --install-new "&plugin;/$package.txz"
+</INLINE>
+</FILE>
+
+<FILE Run="/bin/bash" Method="remove">
+<INLINE>
+for f in /var/log/packages/&name;-*; do
+  [ -e "$f" ] || continue
+  removepkg "$(basename "$f")"
+done
+rm -rf "&plugin;" "/usr/local/emhttp/plugins/&name;"
+echo "*** removed &title; ***"
+</INLINE>
+</FILE>
+</PLUGIN>
