@@ -1,0 +1,25 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build and release even if the plugin already has these Slackware packages.
+        type: boolean
+        default: false
+      dry_run:
+        description: Build and test, but do not release.
+        type: boolean
+        default: false
+  schedule:
+    - cron: "37 4 * * 1"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    uses: dtomlinson91/unraid-plugin-template/.github/workflows/release-slackware.yml@main
+    with:
+      force: ${{ inputs.force || false }}
+      dry_run: ${{ inputs.dry_run || false }}
